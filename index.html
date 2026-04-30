@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game of Life | VishwaNova 2026</title>
+    <meta name="description" content="Conway's Game of Life with gamified challenges — earn XP, unlock patterns, beat high scores">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="grid"></canvas>
+
+    <div class="xp-bar-container">
+        <div class="xp-bar">
+            <div class="xp-fill" id="xp-fill"></div>
+        </div>
+        <div class="xp-info">
+            <span class="xp-level" id="xp-level">LVL 1</span>
+            <span class="xp-amount" id="xp-amount">0 / 100 XP</span>
+        </div>
+    </div>
+
+    <div class="score-board">
+        <div class="sb-item">
+            <span class="sb-icon">🧬</span>
+            <span class="sb-val" id="gen-count">0</span>
+            <span class="sb-lbl">Gen</span>
+        </div>
+        <div class="sb-item">
+            <span class="sb-icon">⚡</span>
+            <span class="sb-val" id="alive-count">0</span>
+            <span class="sb-lbl">Alive</span>
+        </div>
+        <div class="sb-item">
+            <span class="sb-icon">🏆</span>
+            <span class="sb-val" id="high-score">0</span>
+            <span class="sb-lbl">Best</span>
+        </div>
+    </div>
+
+    <div class="challenge-card" id="challenge">
+        <div class="cc-header">
+            <span class="cc-badge">⚡ CHALLENGE</span>
+            <span class="cc-timer" id="cc-timer">30s</span>
+        </div>
+        <p class="cc-desc" id="cc-desc">Reach 500 alive cells!</p>
+        <div class="cc-progress">
+            <div class="cc-bar" id="cc-bar"></div>
+        </div>
+        <span class="cc-reward">+50 XP</span>
+    </div>
+
+    <div class="pattern-dock">
+        <button class="pat-btn" data-pattern="glider" title="Glider">
+            <div class="pat-preview glider"></div>
+            <span>Glider</span>
+        </button>
+        <button class="pat-btn" data-pattern="pulsar" title="Pulsar">
+            <div class="pat-preview pulsar"></div>
+            <span>Pulsar</span>
+        </button>
+        <button class="pat-btn" data-pattern="gosper" title="Gosper Gun">
+            <div class="pat-preview gosper"></div>
+            <span>Gun</span>
+        </button>
+        <button class="pat-btn" data-pattern="random" title="Random">
+            <div class="pat-preview random"></div>
+            <span>Random</span>
+        </button>
+    </div>
+
+    <div class="game-controls">
+        <button class="gc-btn" id="btn-play">⏸</button>
+        <button class="gc-btn" id="btn-step">⏭</button>
+        <button class="gc-btn" id="btn-clear">💀</button>
+    </div>
+
+    <div class="achievement-popup hidden" id="achievement">
+        <span class="ap-icon">🏅</span>
+        <div class="ap-text">
+            <strong id="ap-title">Achievement!</strong>
+            <span id="ap-desc">First colony!</span>
+        </div>
+    </div>
+
+    <audio id="bg-audio" loop></audio>
+    <button id="audio-toggle">🎵</button>
+    <footer class="badge"><a href="https://github.com/AAbhishekk30/weboreel-hackathon" target="_blank">⭐ GitHub</a><span>VishwaNova 2026</span></footer>
+    <script src="script.js"></script>
+
+    <!-- Audio System -->
+    <div id="audio-controls" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 50%; cursor: pointer; transition: all 0.3s; border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(5px); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+        <svg id="audio-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+    </div>
+    <audio id="bg-audio" loop>
+        <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73456.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        const audio = document.getElementById('bg-audio');
+        const audioControls = document.getElementById('audio-controls');
+        const audioIcon = document.getElementById('audio-icon');
+        let isPlaying = false;
+
+        function toggleAudio() {
+            if (isPlaying) {
+                audio.pause();
+                audioIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+            } else {
+                audio.play().then(() => {
+                    audioIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>';
+                }).catch(e => console.log("Playback failed"));
+            }
+            isPlaying = !isPlaying;
+        }
+
+        audioControls.addEventListener('click', toggleAudio);
+
+        // Global interaction listener for autoplay
+        document.addEventListener('click', () => {
+            if (!isPlaying) {
+                audio.play().then(() => {
+                    isPlaying = true;
+                    audioIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>';
+                });
+            }
+        }, { once: true });
+    </script>
+    </body>
+</html>
